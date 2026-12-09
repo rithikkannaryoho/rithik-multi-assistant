@@ -1,0 +1,11 @@
+Rewrite the last question as a standalone question that makes sense without the conversation history.
+Replace pronouns like "it", "that" or "they" with what they refer to.
+If the question is already standalone, return it unchanged.
+Return ONLY the rewritten question.
+
+Conversation history:
+{history}
+
+Last question: {question}
+
+Standalone question:

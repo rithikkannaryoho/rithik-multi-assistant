@@ -11,3 +11,7 @@ CHUNK_SIZE = 512
 CHUNK_OVERLAP = 50
 ALLOWED_EXTENSIONS = {".pdf", ".docx"}
 MAX_UPLOAD_MB = 20
+CHAT_MODEL = os.getenv("CHAT_MODEL", "openai/gpt-4o-mini")
+TOP_K = 4
+MIN_SCORE = 0.25      # cosine similarity; chunks below this count as "not relevant"
+MAX_HISTORY = 5       # last 5 messages per session

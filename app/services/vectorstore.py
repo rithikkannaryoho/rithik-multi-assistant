@@ -35,3 +35,18 @@ def list_documents():
     docs = _all_documents()
     ordered = sorted(docs, key=lambda d: int(d[1:]))
     return [{"id": d, "name": docs[d]} for d in ordered]
+def search(query_vector, k=4):
+    """Top k chunks with file name, page and similarity score (higher = closer)."""
+    count = collection.count()
+    if count == 0:
+        return []
+    res = collection.query(query_embeddings=[query_vector], n_results=min(k, count))
+    return [
+        {
+            "text": res["documents"][0][i],
+            "source": res["metadatas"][0][i]["source"],
+            "page": res["metadatas"][0][i]["page"],
+            "score": round(1 - res["distances"][0][i], 3),
+        }
+        for i in range(len(res["documents"][0]))
+    ]
