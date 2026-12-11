@@ -3,9 +3,10 @@ from fastapi import APIRouter, HTTPException
 from app.config import MIN_SCORE, TOP_K
 from app.schemas import ChatRequest, ChatResponse, Source
 from app.services import memory, vectorstore
+from app.services.model_client import complete
 from app.services.embeddings import embed
-from app.services.chat_model import complete
 from app.services.prompts import load_prompt
+from app.services.tool_runner import run_tools
 
 router = APIRouter(prefix="/chat", tags=["chat"])
 
@@ -22,7 +23,15 @@ def chat(req: ChatRequest):
     history_text = memory.format_history(history)
 
     try:
-        # Follow-ups like "what about carry forward?" need the earlier turns to be searchable
+        # Step 1: the model decides whether a CRM tool is needed
+        tool_result = run_tools(req.message, history)
+        if tool_result is not None:
+            answer, sources, used = tool_result
+            memory.add_exchange(req.session_id, req.message, answer)
+            return ChatResponse(answer=answer, sources=sources,
+                                session_id=req.session_id, tools_used=used)
+
+        # Step 2: otherwise answer from the documents (RAG), as before
         question = req.message
         if history:
             question = complete(
@@ -52,6 +61,8 @@ def chat(req: ChatRequest):
                         seen.add(key)
                         sources.append(Source(file=c["source"], page=c["page"] or None))
     except Exception:
+        import traceback
+        traceback.print_exc()
         raise HTTPException(status_code=502, detail="The language model or embedding service failed. Try again.")
 
     memory.add_exchange(req.session_id, req.message, answer)
